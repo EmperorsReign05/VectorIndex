@@ -1,28 +1,39 @@
-import os
-import sys
-from data_pipeline.dataset_loader import load_siftsmall
-from optimizer.benchmark import BenchmarkingEngine
 import json
+from data_pipeline.dataset_loader import load_siftsmall
+from optimizer.adaptive_optimizer import AdaptiveOptimizer
 
 def main():
-    print("Loading dataset...")
+    print("[INFO] Loading dataset (SIFTSMALL)...")
     xb, xq, gt = load_siftsmall()
-    d = xb.shape[1]
-    
-    print(f"Dataset loaded. Base vectors: {xb.shape}, Queries: {xq.shape}, Dimension: {d}")
-    
-    # Define an HNSW config to test
-    index_type = "HNSW"
-    build_params = {"M": 16, "efConstruction": 40}
-    search_params = {"efSearch": 10}
-    
-    print(f"Running benchmark with {index_type} (Build: {build_params}, Search: {search_params})...")
-    engine = BenchmarkingEngine(d, index_type, build_params, search_params)
-    
-    metrics = engine.run_benchmark(xb, xq, gt, k=100)
-    
-    print("\n=== Benchmark Results ===")
-    print(json.dumps(metrics, indent=4))
+    n_base, d = xb.shape
+    print(f"[INFO] Dataset loaded successfully: {n_base} base vectors, {xq.shape[0]} queries, {d} dimensions.")
+
+    print("\n[OPTIMIZER] Running Adaptive Vector Index Optimizer (Optuna Bayesian Optimization)...")
+    optimizer = AdaptiveOptimizer(optimizer_type="optuna")
+
+    # Run 10 optimization trials targeting recall >= 0.90 in Balanced Mode
+    results = optimizer.optimize_dataset(
+        xb=xb,
+        xq=xq,
+        gt=gt,
+        k=10,
+        n_trials=10,
+        mode="balanced",
+        target_recall=0.90,
+    )
+
+    print("\n==========================================")
+    print(" OPTIMIZATION SUMMARY")
+    print("==========================================")
+    print(f"Initial ML Prediction: {results['predicted_initial_config']['predicted_index_type']} -> {results['predicted_initial_config']['predicted_build_params']}")
+
+    best = results["best_configuration"]
+    print(f"\nBest Config Found: Index={best['index_type']}, Build={best['build_params']}, Search={best['search_params']}")
+    print(f"Metrics: P95 Latency={best['metrics']['latency_p95_ms']:.3f} ms, Recall@10={best['metrics']['recall_at_k']:.4f}, QPS={best['metrics']['qps']:.1f}, RAM={best['metrics']['memory_usage_mb']:.2f} MB")
+
+    comp = results["baseline_comparison"]
+    print(f"\nLatency Improvement over Default HNSW: {comp['latency_p95_improvement_pct']}%")
+    print(f"Pareto Frontier Count: {len(results['pareto_frontier'])} trials on non-dominated frontier.")
 
 if __name__ == "__main__":
     main()
