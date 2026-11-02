@@ -8,5 +8,5 @@ services:
       - key: DATABASE_URL
         value: sqlite:///./vector_optimizer.db   # swap for Render Postgres URL if needed
       - key: PYTHON_VERSION
-        value: 3.12.0
+        value: "3.12"
     healthCheckPath: /health
