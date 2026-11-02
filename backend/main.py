@@ -11,11 +11,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from data_pipeline.dataset_loader import load_siftsmall
+from data_pipeline.dataset_loader import load_siftsmall, parse_csv_vectors
 from data_pipeline.workload_simulator import WorkloadSimulator
 from optimizer.adaptive_optimizer import AdaptiveOptimizer
-from optimizer.index_manager import IndexManager
 from optimizer.drift_detector import DriftDetector
+from optimizer.index_manager import IndexManager
 
 app = FastAPI(title="Adaptive Vector Index Optimizer API")
 
@@ -156,8 +156,10 @@ async def upload_dataset(file: UploadFile = File(...)):
                 vectors = vectors.reshape(1, -1)
         elif fname.endswith(".fvecs"):
             vectors = _parse_fvecs(data)
+        elif fname.endswith(".csv"):
+            vectors = parse_csv_vectors(data)
         else:
-            raise HTTPException(status_code=415, detail="Unsupported format. Upload .npy (float32 2-D array) or .fvecs.")
+            raise HTTPException(status_code=415, detail="Unsupported format. Upload .npy, .fvecs, or .csv.")
     except HTTPException:
         raise
     except Exception as e:

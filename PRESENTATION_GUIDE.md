@@ -110,3 +110,18 @@ This guide gives you the key concepts, technical vocabulary, architecture overvi
    - Show the **Pareto Frontier Scatter Plot** (highlighting optimal vs dominated trials).
    - Show the **Latency Comparison Chart** (highlighting speedup over default FAISS).
    - Point out the **Optuna Trials Log Table** showing parameter progression.
+
+### 5.1 📥 Custom Dataset Upload (CSV Support)
+
+The system accepts vector datasets in three formats — **`.npy`**, **`.fvecs`**, and **`.csv`**:
+
+- **Upload via Dashboard:** Drag-and-drop a `.csv` file into the Upload Card. The system auto-detects and strips header rows, handles whitespace-delimited fallback, and sanitizes NaN/inf values.
+- **Upload via API:** `POST /api/upload-dataset` with multipart form data.
+- **CLI scripts:** All entry points accept `--csv <path>`:
+  ```powershell
+  C:\Users\USER\AppData\Local\Programs\Python\Python312\python.exe run_experiment.py --csv my_vectors.csv
+  C:\Users\USER\AppData\Local\Programs\Python\Python312\python.exe benchmark_all.py --csv my_vectors.csv
+  C:\Users\USER\AppData\Local\Programs\Python\Python312\python.exe extract_optuna_config.py --csv my_vectors.csv
+  ```
+
+**CSV format:** N rows × D columns of floats. Optional header row is auto-detected. The system auto-splits 80% base corpus / 20% query set and computes ground-truth via brute-force L2.

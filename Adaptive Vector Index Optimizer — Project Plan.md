@@ -26,6 +26,7 @@ This plan is divided into 6 phases, structured for a **2-person engineering team
 * **Member B (Data Pipeline & Database)**
   - [x] Set up PostgreSQL schema (SQLAlchemy/Alembic) to store workload data, configurations, and experiment results.
   - [x] Download and prepare standard vector datasets (e.g., SIFT1M, GIST) and write data loaders.
+  - [x] Add CSV file input support across CLI scripts, FastAPI upload endpoint, and shared `parse_csv_vectors`/`load_csv_vectors` helpers in `data_pipeline/dataset_loader.py`.
   - [ ] Develop a workload simulator to generate synthetic query patterns (uniform, skewed, bursty).
 
 ### Phase 2: Core Benchmarking & Vector Engine (Weeks 3-4)

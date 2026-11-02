@@ -1,7 +1,24 @@
+import argparse
 import numpy as np
-from data_pipeline.dataset_loader import load_siftsmall
+from data_pipeline.dataset_loader import load_csv_vectors, load_siftsmall
 from optimizer.benchmark import BenchmarkingEngine
-from optimizer.search import GridSearchOptimizer, RandomSearchOptimizer, OptunaOptimizer
+from optimizer.search import GridSearchOptimizer, OptunaOptimizer, RandomSearchOptimizer
+
+def load_dataset(path=None):
+    """Load vectors from CSV file or fall back to SIFTSMALL."""
+    if path and path.lower().endswith(".csv"):
+        vectors = load_csv_vectors(path)
+        n = vectors.shape[0]
+        split = max(10, int(n * 0.8))
+        xb = np.ascontiguousarray(vectors[:split])
+        xq = np.ascontiguousarray(vectors[split:])
+        import faiss
+        k_gt = min(10, xb.shape[0])
+        flat = faiss.IndexFlatL2(vectors.shape[1])
+        flat.add(xb)
+        _, gt = flat.search(xq, k_gt)
+        return xb, xq, gt
+    return load_siftsmall()
 
 def run_default(xb, xq, gt, k=10):
     d = xb.shape[1]
@@ -14,7 +31,11 @@ def pretty_print(name, metrics):
     print(f"{name:15} | P95 Latency (ms): {metrics['latency_p95_ms']:.3f} | Recall@K: {metrics['recall_at_k']*100:.2f}% | QPS: {metrics['qps']:.1f} | RAM (MB): {metrics['memory_usage_mb']:.2f}")
 
 if __name__ == "__main__":
-    xb, xq, gt = load_siftsmall()
+    parser = argparse.ArgumentParser(description="Benchmark all optimizers")
+    parser.add_argument("--csv", type=str, default=None, help="Path to CSV vector file")
+    args = parser.parse_args()
+
+    xb, xq, gt = load_dataset(args.csv)
     k = 10
     print("Running Default (baseline) configuration...")
     default_metrics = run_default(xb, xq, gt, k)

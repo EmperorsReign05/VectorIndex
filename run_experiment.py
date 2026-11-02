@@ -1,10 +1,36 @@
-import json
-from data_pipeline.dataset_loader import load_siftsmall
+import argparse
+import numpy as np
+from data_pipeline.dataset_loader import load_csv_vectors, load_siftsmall
 from optimizer.adaptive_optimizer import AdaptiveOptimizer
 
+def load_dataset(path=None):
+    """Load vectors from CSV file or fall back to SIFTSMALL."""
+    if path and path.lower().endswith(".csv"):
+        vectors = load_csv_vectors(path)
+        n = vectors.shape[0]
+        split = max(10, int(n * 0.8))
+        xb = np.ascontiguousarray(vectors[:split])
+        xq = np.ascontiguousarray(vectors[split:])
+        # Build ground-truth via brute-force L2
+        import faiss
+        k_gt = min(10, xb.shape[0])
+        flat = faiss.IndexFlatL2(vectors.shape[1])
+        flat.add(xb)
+        _, gt = flat.search(xq, k_gt)
+        return xb, xq, gt
+    return load_siftsmall()
+
 def main():
-    print("[INFO] Loading dataset (SIFTSMALL)...")
-    xb, xq, gt = load_siftsmall()
+    parser = argparse.ArgumentParser(description="Run Adaptive Vector Index Optimizer")
+    parser.add_argument("--csv", type=str, default=None, help="Path to CSV vector file")
+    args = parser.parse_args()
+
+    if args.csv:
+        print(f"[INFO] Loading dataset from CSV: {args.csv}...")
+    else:
+        print("[INFO] Loading dataset (SIFTSMALL)...")
+
+    xb, xq, gt = load_dataset(args.csv)
     n_base, d = xb.shape
     print(f"[INFO] Dataset loaded successfully: {n_base} base vectors, {xq.shape[0]} queries, {d} dimensions.")
 
