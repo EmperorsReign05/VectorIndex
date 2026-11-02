@@ -1,9 +1,13 @@
 import os
+import io
 import json
 import time
-from fastapi import FastAPI, HTTPException
+import struct
+import numpy as np
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 
@@ -15,8 +19,31 @@ from optimizer.drift_detector import DriftDetector
 
 app = FastAPI(title="Adaptive Vector Index Optimizer API")
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Cached dataset
-dataset_cache = {"xb": None, "xq": None, "gt": None}
+dataset_cache = {"xb": None, "xq": None, "gt": None, "source": "SIFTSMALL"}
+
+def _parse_fvecs(data: bytes) -> np.ndarray:
+    """Parse .fvecs binary format into numpy float32 array."""
+    arr = np.frombuffer(data, dtype=np.int32)
+    d = arr[0]
+    n = len(data) // ((d + 1) * 4)
+    mat = np.frombuffer(data, dtype=np.float32).reshape(n, d + 1)
+    return np.ascontiguousarray(mat[:, 1:])  # strip leading dim int
+
+def _parse_ivecs(data: bytes) -> np.ndarray:
+    """Parse .ivecs binary format into numpy int32 array."""
+    arr = np.frombuffer(data, dtype=np.int32)
+    d = arr[0]
+    n = len(data) // ((d + 1) * 4)
+    mat = arr.reshape(n, d + 1)
+    return np.ascontiguousarray(mat[:, 1:])
 
 def get_dataset():
     if dataset_cache["xb"] is None:
@@ -106,6 +133,82 @@ def read_root():
 def health_check():
     return {"status": "ok"}
 
+@app.post("/api/upload-dataset")
+async def upload_dataset(file: UploadFile = File(...)):
+    """
+    Upload a custom vector dataset (*.npy or *.fvecs).
+    The system will parse the file, split it into a base corpus and a
+    held-out query set, then make it the active dataset for optimization.
+    Returns dataset statistics so the UI can display them immediately.
+    """
+    global index_manager, drift_detector, simulator
+
+    MAX_BYTES = 200 * 1024 * 1024  # 200 MB safety limit
+    data = await file.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="File too large (max 200 MB)")
+
+    fname = file.filename or ""
+    try:
+        if fname.endswith(".npy"):
+            vectors = np.load(io.BytesIO(data)).astype(np.float32)
+            if vectors.ndim == 1:
+                vectors = vectors.reshape(1, -1)
+        elif fname.endswith(".fvecs"):
+            vectors = _parse_fvecs(data)
+        else:
+            raise HTTPException(status_code=415, detail="Unsupported format. Upload .npy (float32 2-D array) or .fvecs.")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"Failed to parse file: {e}")
+
+    n, dim = vectors.shape
+    if n < 20:
+        raise HTTPException(status_code=422, detail="Dataset must contain at least 20 vectors.")
+    if dim > 2048:
+        raise HTTPException(status_code=422, detail="Dimension too large (max 2048).")
+
+    # 80/20 train-query split; build synthetic ground-truth via brute force
+    split = max(10, int(n * 0.8))
+    xb = np.ascontiguousarray(vectors[:split])
+    xq = np.ascontiguousarray(vectors[split:])
+
+    # Ground-truth: top-10 exact nearest neighbours via dot product / L2
+    import faiss
+    k_gt = min(10, xb.shape[0])
+    flat = faiss.IndexFlatL2(dim)
+    flat.add(xb)
+    _, gt = flat.search(xq, k_gt)
+
+    # Store in cache and reinitialise the system with the new dataset
+    dataset_cache["xb"] = xb
+    dataset_cache["xq"] = xq
+    dataset_cache["gt"] = gt
+    dataset_cache["source"] = fname
+
+    # Re-initialise IndexManager with new dimensionality
+    index_manager = IndexManager(d=dim)
+    index_manager.initialize_index(
+        index_type="HNSW",
+        build_params={"M": 16, "efConstruction": 40},
+        search_params={"efSearch": 10},
+        vectors=xb
+    )
+    drift_detector = None
+    simulator = None
+    init_system()  # re-wire callbacks with new dataset
+
+    return {
+        "status": "ok",
+        "filename": fname,
+        "n_base": int(xb.shape[0]),
+        "n_query": int(xq.shape[0]),
+        "dimension": int(dim),
+        "size_mb": round(len(data) / (1024 * 1024), 2),
+        "message": f"Dataset loaded. {xb.shape[0]:,} base vectors · {xq.shape[0]:,} query vectors · dim={dim}.",
+    }
+
 @app.get("/api/system/status")
 def get_system_status():
     return {
@@ -118,10 +221,10 @@ def get_system_status():
 def get_dataset_info():
     xb, xq, gt = get_dataset()
     return {
-        "dataset": "SIFTSMALL",
-        "n_base": xb.shape[0],
-        "n_query": xq.shape[0],
-        "dimension": xb.shape[1],
+        "dataset": dataset_cache.get("source", "SIFTSMALL"),
+        "n_base": int(xb.shape[0]),
+        "n_query": int(xq.shape[0]),
+        "dimension": int(xb.shape[1]),
     }
 
 @app.post("/api/optimize")

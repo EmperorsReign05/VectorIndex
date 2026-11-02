@@ -84,6 +84,17 @@
     ::-webkit-scrollbar-track { background: #f8fafc; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Sandbox Tabs */
+    .sandbox-tab { color: #78716c; background: transparent; }
+    .sandbox-tab:hover { background: rgba(255,255,255,0.6); color: #1c1917; }
+    .active-tab { background: #ffffff; color: #92400e; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* Mode buttons */
+    .active-mode { border-color: #d97706; background: #fffbeb; color: #92400e; font-weight: 600; }
+
+    /* Algo radio highlight */
+    .algo-radio:has(input:checked) { border-color: #d97706; background: rgba(255,251,235,0.5); }
   </style>
 </head>
 <body class="selection:bg-amber-100 selection:text-amber-900 grid-bg min-h-screen">
@@ -405,235 +416,568 @@
   </section>
 
   <!-- ========================================== -->
-  <!-- 3. INTERACTIVE LIVE SANDBOX                -->
+  <!-- 3. RESEARCH SANDBOX                        -->
   <!-- ========================================== -->
   <section id="sandbox" class="py-20 px-6">
     <div class="max-w-7xl mx-auto space-y-8">
-      
-      <!-- Section Title -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/80 pb-6">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-widest text-amber-800 font-mono">Interactive Laboratory</span>
-          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Live Optimizer Sandbox</h2>
-          <p class="text-slate-500 text-sm mt-1">Simulate queries, trigger Bayesian optimization, and hot-swap active indices in real time.</p>
-        </div>
 
-        <!-- Telemetry Badges -->
-        <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
-          <div class="bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-2">
-            <span class="text-slate-400">ACTIVE:</span>
-            <span id="teleActiveIndex" class="text-amber-700 font-bold">HNSW (M=16)</span>
+      <!-- Section Header -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-stone-200">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-700 font-mono">Research Laboratory</span>
+          <h2 class="text-3xl font-extrabold text-stone-900 tracking-tight mt-1">Adaptive Index Optimizer</h2>
+          <p class="text-stone-500 text-sm mt-1 max-w-lg">Upload your own vector dataset or use the built-in SIFT-small corpus. The engine profiles, searches, and Bayesian-optimises the ideal FAISS index for your workload.</p>
+        </div>
+        <!-- Live telemetry strip -->
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
+          <div class="bg-white/90 px-3 py-1.5 rounded-lg border border-stone-200 shadow-sm flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-stone-400">ACTIVE INDEX</span>
+            <span id="teleActiveIndex" class="text-amber-800 font-bold">HNSW(M=16)</span>
           </div>
-          <div class="bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-2">
-            <span class="text-slate-400">SWAPS:</span>
+          <div class="bg-white/90 px-3 py-1.5 rounded-lg border border-stone-200 shadow-sm flex items-center gap-2">
+            <span class="text-stone-400">HOT-SWAPS</span>
             <span id="teleSwaps" class="text-stone-700 font-bold">0</span>
           </div>
-          <div class="bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-2">
-            <span class="text-slate-400">P95 SLA:</span>
-            <span id="teleP95" class="text-emerald-600 font-bold">0.14 ms</span>
+          <div class="bg-white/90 px-3 py-1.5 rounded-lg border border-stone-200 shadow-sm flex items-center gap-2">
+            <span class="text-stone-400">P95 SLA</span>
+            <span id="teleP95" class="text-emerald-700 font-bold">0.14 ms</span>
+          </div>
+          <div class="bg-white/90 px-3 py-1.5 rounded-lg border border-stone-200 shadow-sm flex items-center gap-2">
+            <span class="text-stone-400">DATASET</span>
+            <span id="teleDataset" class="text-amber-800 font-bold">SIFTSMALL</span>
           </div>
         </div>
       </div>
 
-      <!-- Main Sandbox Controls & Visualizer Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        <!-- Controls Column (5 cols) -->
-        <div class="lg:col-span-5 space-y-6">
-          
-          <!-- Tuning Controls Card -->
-          <div class="soft-card p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-5 bg-white">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="sliders" class="w-4 h-4 text-amber-700"></i> Optimization Parameters
-              </h3>
-              <span class="text-[11px] font-mono text-slate-400">Phase 3 & 4</span>
-            </div>
+      <!-- ── TAB BAR ── -->
+      <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl w-fit">
+        <button onclick="switchTab('tab-data')" id="btn-tab-data" class="sandbox-tab active-tab px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all">
+          <i data-lucide="database" class="w-4 h-4"></i> Dataset
+        </button>
+        <button onclick="switchTab('tab-optimize')" id="btn-tab-optimize" class="sandbox-tab px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all">
+          <i data-lucide="sliders" class="w-4 h-4"></i> Optimize
+        </button>
+        <button onclick="switchTab('tab-results')" id="btn-tab-results" class="sandbox-tab px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i> Results
+        </button>
+        <button onclick="switchTab('tab-traffic')" id="btn-tab-traffic" class="sandbox-tab px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all">
+          <i data-lucide="activity" class="w-4 h-4"></i> Traffic
+        </button>
+      </div>
 
-            <!-- Optimization Profile Selection -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-2">Optimization Mode</label>
-              <div class="grid grid-cols-2 gap-2 text-xs">
-                <button onclick="setMode('balanced', this)" class="mode-btn p-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-semibold text-left flex items-center gap-2 transition">
-                  <i data-lucide="scale" class="w-4 h-4 text-amber-700"></i> Balanced
-                </button>
-                <button onclick="setMode('fastest', this)" class="mode-btn p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-left flex items-center gap-2 transition hover:border-slate-300">
-                  <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i> Fastest
-                </button>
-                <button onclick="setMode('highest_accuracy', this)" class="mode-btn p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-left flex items-center gap-2 transition hover:border-slate-300">
-                  <i data-lucide="target" class="w-4 h-4 text-stone-500"></i> Max Accuracy
-                </button>
-                <button onclick="setMode('memory_efficient', this)" class="mode-btn p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-left flex items-center gap-2 transition hover:border-slate-300">
-                  <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-500"></i> Low RAM
-                </button>
-              </div>
-              <input type="hidden" id="optMode" value="balanced" />
-            </div>
+      <!-- ══════════════════════════════════════ -->
+      <!-- TAB 1: DATASET                         -->
+      <!-- ══════════════════════════════════════ -->
+      <div id="tab-data" class="sandbox-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            <!-- Target Recall Slider -->
-            <div>
-              <div class="flex justify-between text-xs mb-1.5 font-medium">
-                <span class="text-slate-600">Target Recall Constraint:</span>
-                <span id="targetRecallLabel" class="font-mono text-amber-700 font-bold">90%</span>
-              </div>
-              <input type="range" id="targetRecall" min="0.75" max="0.99" step="0.01" value="0.90" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-amber-700" />
-            </div>
-
-            <!-- Grid: Trials & Algorithm -->
-            <div class="grid grid-cols-2 gap-3 text-xs">
+          <!-- Upload Card -->
+          <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-5">
+            <div class="flex items-start justify-between">
               <div>
-                <label class="block text-slate-600 font-medium mb-1">Optuna Trials</label>
-                <input type="number" id="optTrials" value="10" min="5" max="30" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-slate-800 focus:outline-none focus:border-amber-500" />
+                <h3 class="font-bold text-stone-900 text-sm flex items-center gap-2">
+                  <i data-lucide="upload-cloud" class="w-4 h-4 text-amber-700"></i>
+                  Upload Custom Dataset
+                </h3>
+                <p class="text-xs text-stone-500 mt-1">Provide your own high-dimensional vector corpus and let the optimizer find the ideal FAISS index for your specific data geometry.</p>
               </div>
-              <div>
-                <label class="block text-slate-600 font-medium mb-1">Search Sampler</label>
-                <select id="optAlgo" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-slate-800 focus:outline-none focus:border-amber-500">
-                  <option value="optuna">Bayesian TPE</option>
-                  <option value="grid">Grid Search</option>
-                  <option value="random">Random Sampling</option>
-                </select>
+              <span class="text-[10px] font-mono font-bold uppercase px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-100 shrink-0">Custom</span>
+            </div>
+
+            <!-- Drop Zone -->
+            <div id="dropZone"
+                 ondragover="event.preventDefault(); this.classList.add('border-amber-400','bg-amber-50/60')"
+                 ondragleave="this.classList.remove('border-amber-400','bg-amber-50/60')"
+                 ondrop="handleDrop(event)"
+                 class="relative border-2 border-dashed border-stone-200 rounded-xl p-8 text-center cursor-pointer transition-all hover:border-amber-300 hover:bg-amber-50/40 group"
+                 onclick="document.getElementById('fileInput').click()">
+              <input type="file" id="fileInput" accept=".npy,.fvecs" class="hidden" onchange="handleFileSelect(event)">
+              <div class="flex flex-col items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center group-hover:bg-amber-50 group-hover:border-amber-200 transition">
+                  <i data-lucide="file-up" class="w-6 h-6 text-stone-400 group-hover:text-amber-600 transition"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-stone-700">Drop file here or click to browse</p>
+                  <p class="text-xs text-stone-400 mt-0.5">Accepts <code class="font-mono bg-stone-100 px-1 rounded">.npy</code> (float32 2-D array) · <code class="font-mono bg-stone-100 px-1 rounded">.fvecs</code> · Max 200 MB</p>
+                </div>
               </div>
             </div>
 
-            <button id="runOptBtn" onclick="runOptimization()" class="w-full py-3 px-4 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-700/20 transition active:scale-[0.98]">
-              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-              <span>Run Adaptive Optimization</span>
+            <!-- Upload progress / status -->
+            <div id="uploadStatus" class="hidden">
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-stone-50 border border-stone-100">
+                <div id="uploadSpinner" class="w-5 h-5 border-2 border-amber-300 border-t-amber-700 rounded-full animate-spin hidden"></div>
+                <i id="uploadIcon" data-lucide="check-circle" class="w-5 h-5 text-emerald-500 hidden"></i>
+                <i id="uploadErrorIcon" data-lucide="x-circle" class="w-5 h-5 text-rose-500 hidden"></i>
+                <span id="uploadMsg" class="text-xs text-stone-700 font-medium"></span>
+              </div>
+            </div>
+
+            <!-- Format guide -->
+            <div class="rounded-xl bg-stone-50 border border-stone-100 p-4 space-y-2 text-xs font-mono">
+              <p class="font-sans font-semibold text-stone-600 text-[11px] uppercase tracking-wider mb-2">How to prepare your dataset</p>
+              <p class="text-stone-500"><span class="text-amber-800 font-semibold">NumPy (.npy):</span> np.save("vectors.npy", X)  # shape (N, D), dtype float32</p>
+              <p class="text-stone-500"><span class="text-amber-800 font-semibold">FVECS:</span>  Standard ANN-benchmarks binary format</p>
+              <p class="text-stone-400 text-[10px] mt-1 font-sans">The system auto-splits 80% base corpus / 20% query set and computes ground-truth with brute-force L2.</p>
+            </div>
+          </div>
+
+          <!-- Active Dataset Info Card -->
+          <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-5">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="font-bold text-stone-900 text-sm flex items-center gap-2">
+                  <i data-lucide="table-2" class="w-4 h-4 text-amber-700"></i>
+                  Active Dataset Profile
+                </h3>
+                <p class="text-xs text-stone-500 mt-1">Statistics of the currently loaded corpus. Optimization will run against this dataset.</p>
+              </div>
+              <button onclick="loadSiftsmall()" id="useSiftBtn" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200 text-stone-600 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 transition flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Reset to SIFT-small
+              </button>
+            </div>
+
+            <!-- Dataset Stats Grid -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Source</span>
+                <span id="dsName" class="text-sm font-bold text-stone-800 font-mono">SIFTSMALL</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Dimension</span>
+                <span id="dsDim" class="text-sm font-bold text-amber-800 font-mono">128</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Base Corpus</span>
+                <span id="dsBase" class="text-sm font-bold text-stone-800 font-mono">10,000</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Query Set</span>
+                <span id="dsQuery" class="text-sm font-bold text-stone-800 font-mono">100</span>
+              </div>
+            </div>
+
+            <!-- Analyst notes -->
+            <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-4 space-y-2 text-xs">
+              <p class="font-semibold text-amber-900 flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5"></i> Analyst Notes</p>
+              <ul id="analystNotes" class="space-y-1 text-stone-600 list-disc list-inside">
+                <li>Raw data footprint: <span id="noteRaw" class="font-mono font-semibold text-stone-800">5.12 MB</span></li>
+                <li>Estimated HNSW index size: <span id="noteHnsw" class="font-mono font-semibold text-stone-800">~8 MB</span></li>
+                <li>Estimated IVF index size: <span id="noteIvf" class="font-mono font-semibold text-stone-800">~5.2 MB</span></li>
+                <li>Recommended optimizer: <span id="noteRec" class="font-mono font-semibold text-amber-800">Bayesian TPE</span></li>
+              </ul>
+            </div>
+
+            <button onclick="switchTab('tab-optimize')" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm shadow-amber-700/20">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i> Proceed to Optimization →
             </button>
           </div>
 
-          <!-- Simulator & Drift Injection Card -->
-          <div class="soft-card p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4 bg-white">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i> Traffic Simulator & Drift
-              </h3>
-              <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 uppercase">Self-Healing</span>
-            </div>
-            
-            <p class="text-xs text-slate-500 leading-relaxed">
-              Inject synthetic query volume into the live index. Breaching the SLA automatically triggers background Bayesian tuning and hot-swaps active memory.
-            </p>
-
-            <div class="flex items-center gap-3">
-              <button id="simToggleBtn" onclick="toggleSimulator()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-emerald-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="play-circle" class="w-4 h-4"></i> Start Traffic Stream
-              </button>
-              <button onclick="injectBurst()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-rose-700 font-semibold text-xs flex items-center gap-1.5 transition">
-                <i data-lucide="flame" class="w-4 h-4"></i> Inject Spike
-              </button>
-            </div>
-          </div>
-
         </div>
+      </div>
 
-        <!-- Visualizer & Output Column (7 cols) -->
-        <div class="lg:col-span-7 space-y-6">
-          
-          <!-- Recommendation Display Card -->
-          <div class="soft-card p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-5 bg-white">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <h3 class="text-sm font-bold text-slate-900">Optimal Recommendation Output</h3>
+      <!-- ══════════════════════════════════════ -->
+      <!-- TAB 2: OPTIMIZE                        -->
+      <!-- ══════════════════════════════════════ -->
+      <div id="tab-optimize" class="sandbox-panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          <!-- Left: Controls (5 cols) -->
+          <div class="lg:col-span-5 space-y-5">
+
+            <!-- Algorithm selection -->
+            <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-5">
+              <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                  <i data-lucide="cpu" class="w-4 h-4 text-amber-700"></i> Search Algorithm
+                </h3>
+                <span class="text-[10px] font-mono text-stone-400">Phase 3 — Optimizer Engine</span>
               </div>
-              <button id="applyHotswapBtn" onclick="applyHotSwap()" disabled class="text-xs px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-100 transition shadow-sm">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Hot-Swap Active Index
+
+              <div class="space-y-2">
+                <label class="text-xs font-semibold text-stone-600 block">Sampler Strategy</label>
+                <div class="space-y-2">
+                  <label id="algoOptuna" class="algo-radio flex items-start gap-3 p-3 rounded-xl border border-amber-300 bg-amber-50/50 cursor-pointer transition">
+                    <input type="radio" name="algo" value="optuna" checked class="mt-0.5 accent-amber-700">
+                    <div>
+                      <span class="text-sm font-semibold text-stone-800">Bayesian TPE (Optuna)</span>
+                      <p class="text-[11px] text-stone-500 mt-0.5">Tree-Parzen Estimator builds a probabilistic model to focus trials on high-reward regions. Best sample efficiency.</p>
+                    </div>
+                  </label>
+                  <label id="algoGrid" class="algo-radio flex items-start gap-3 p-3 rounded-xl border border-stone-200 bg-white cursor-pointer hover:border-stone-300 transition">
+                    <input type="radio" name="algo" value="grid" class="mt-0.5 accent-amber-700">
+                    <div>
+                      <span class="text-sm font-semibold text-stone-800">Grid Search</span>
+                      <p class="text-[11px] text-stone-500 mt-0.5">Exhaustive lattice sweep. Guaranteed coverage but quadratic cost with parameter count.</p>
+                    </div>
+                  </label>
+                  <label id="algoRandom" class="algo-radio flex items-start gap-3 p-3 rounded-xl border border-stone-200 bg-white cursor-pointer hover:border-stone-300 transition">
+                    <input type="radio" name="algo" value="random" class="mt-0.5 accent-amber-700">
+                    <div>
+                      <span class="text-sm font-semibold text-stone-800">Random Sampling</span>
+                      <p class="text-[11px] text-stone-500 mt-0.5">Uniform random exploration. Good diversity baseline; no exploitation of prior results.</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Objective & Constraints -->
+            <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-5">
+              <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                  <i data-lucide="target" class="w-4 h-4 text-amber-700"></i> Objective Profile
+                </h3>
+              </div>
+
+              <!-- Mode pills -->
+              <div>
+                <label class="text-xs font-semibold text-stone-600 block mb-2">Optimization Mode</label>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <button onclick="setMode('balanced',this)" class="mode-btn active-mode p-2.5 rounded-xl border text-left flex items-center gap-2 transition">
+                    <i data-lucide="scale" class="w-3.5 h-3.5"></i> Balanced
+                  </button>
+                  <button onclick="setMode('fastest',this)" class="mode-btn p-2.5 rounded-xl border border-stone-200 bg-white text-stone-600 text-left flex items-center gap-2 transition hover:border-stone-300">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Fastest
+                  </button>
+                  <button onclick="setMode('highest_accuracy',this)" class="mode-btn p-2.5 rounded-xl border border-stone-200 bg-white text-stone-600 text-left flex items-center gap-2 transition hover:border-stone-300">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-600"></i> Max Accuracy
+                  </button>
+                  <button onclick="setMode('memory_efficient',this)" class="mode-btn p-2.5 rounded-xl border border-stone-200 bg-white text-stone-600 text-left flex items-center gap-2 transition hover:border-stone-300">
+                    <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-rose-500"></i> Low RAM
+                  </button>
+                </div>
+                <input type="hidden" id="optMode" value="balanced">
+              </div>
+
+              <!-- Recall slider -->
+              <div>
+                <div class="flex justify-between text-xs mb-2">
+                  <span class="text-stone-600 font-medium">Min Recall@10 Constraint</span>
+                  <span id="targetRecallLabel" class="font-mono text-amber-800 font-bold">90%</span>
+                </div>
+                <input type="range" id="targetRecall" min="0.75" max="0.99" step="0.01" value="0.90"
+                       class="w-full h-1.5 bg-stone-100 rounded-full appearance-none cursor-pointer accent-amber-700">
+                <div class="flex justify-between text-[10px] text-stone-400 mt-1 font-mono">
+                  <span>75%</span><span>99%</span>
+                </div>
+              </div>
+
+              <!-- Trials + budget -->
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block text-stone-600 font-semibold mb-1.5">Optuna Trials</label>
+                  <input type="number" id="optTrials" value="10" min="5" max="50"
+                         class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 font-mono text-stone-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-200">
+                  <p class="text-[10px] text-stone-400 mt-1">More trials = better results, slower</p>
+                </div>
+                <div>
+                  <label class="block text-stone-600 font-semibold mb-1.5">K (neighbours)</label>
+                  <input type="number" id="optK" value="10" min="1" max="100"
+                         class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 font-mono text-stone-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-200">
+                  <p class="text-[10px] text-stone-400 mt-1">Recall@K evaluation metric</p>
+                </div>
+              </div>
+
+              <!-- Run button -->
+              <button id="runOptBtn" onclick="runOptimization()" class="w-full py-3 px-4 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-md shadow-amber-700/20 transition-all active:scale-[0.98]">
+                <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                <span id="runBtnLabel">Run Adaptive Optimization</span>
               </button>
-            </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
-              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span class="text-[10px] uppercase font-mono text-slate-400 block font-bold">Architecture</span>
-                <span id="bestIndexType" class="text-lg font-bold font-mono text-amber-800">HNSW</span>
-              </div>
-              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span class="text-[10px] uppercase font-mono text-slate-400 block font-bold">P95 Latency</span>
-                <span id="bestLatency" class="text-lg font-bold font-mono text-emerald-600">-- ms</span>
-              </div>
-              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span class="text-[10px] uppercase font-mono text-slate-400 block font-bold">Recall@10</span>
-                <span id="bestRecall" class="text-lg font-bold font-mono text-stone-600">-- %</span>
-              </div>
-              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span class="text-[10px] uppercase font-mono text-slate-400 block font-bold">RAM Usage</span>
-                <span id="bestRam" class="text-lg font-bold font-mono text-amber-600">-- MB</span>
-              </div>
-            </div>
-
-            <!-- Hyperparameters Breakdown -->
-            <div class="bg-slate-50/80 rounded-xl p-3.5 border border-slate-100 text-xs font-mono space-y-2">
-              <div class="flex justify-between items-center text-slate-500">
-                <span>ML Warm-Start Seed:</span>
-                <span id="mlSeed" class="text-slate-800 font-semibold">--</span>
-              </div>
-              <div class="flex justify-between items-center text-slate-500">
-                <span>Build Parameters:</span>
-                <span id="bestBuildParams" class="text-amber-800 font-semibold">--</span>
-              </div>
-              <div class="flex justify-between items-center text-slate-500">
-                <span>Search Parameters:</span>
-                <span id="bestSearchParams" class="text-emerald-700 font-semibold">--</span>
-              </div>
-              <div class="flex justify-between items-center text-slate-500">
-                <span>Speedup vs FAISS Default:</span>
-                <span id="bestGain" class="text-emerald-600 font-bold">--</span>
+              <!-- Progress bar (hidden until running) -->
+              <div id="progressWrap" class="hidden space-y-2">
+                <div class="flex justify-between text-[11px] font-mono text-stone-500">
+                  <span id="progressLabel">Initialising Optuna study…</span>
+                  <span id="progressPct">0%</span>
+                </div>
+                <div class="h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                  <div id="progressBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%"></div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Pareto Frontier Chart Card -->
-          <div class="soft-card p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-3 bg-white">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="scatter-chart" class="w-4 h-4 text-amber-700"></i> Pareto Multi-Objective Frontier
-              </h3>
-              <span class="text-[11px] font-mono text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">Non-Dominated Curve</span>
+          <!-- Right: Live trial stream (7 cols) -->
+          <div class="lg:col-span-7 space-y-5">
+
+            <!-- Quick-result KPI strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="soft-card p-4 rounded-xl bg-white border border-stone-200 text-left">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Best Index</span>
+                <span id="bestIndexType" class="text-lg font-bold font-mono text-amber-800">—</span>
+              </div>
+              <div class="soft-card p-4 rounded-xl bg-white border border-stone-200 text-left">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">P95 Latency</span>
+                <span id="bestLatency" class="text-lg font-bold font-mono text-emerald-700">— ms</span>
+              </div>
+              <div class="soft-card p-4 rounded-xl bg-white border border-stone-200 text-left">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Recall@K</span>
+                <span id="bestRecall" class="text-lg font-bold font-mono text-stone-700">— %</span>
+              </div>
+              <div class="soft-card p-4 rounded-xl bg-white border border-stone-200 text-left">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">RAM</span>
+                <span id="bestRam" class="text-lg font-bold font-mono text-amber-700">— MB</span>
+              </div>
             </div>
-            <div class="h-64">
+
+            <!-- Best configuration breakdown -->
+            <div class="soft-card rounded-2xl p-5 bg-white border border-stone-200 space-y-4">
+              <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Optimal Configuration
+                </h3>
+                <button id="applyHotswapBtn" onclick="applyHotSwap()" disabled
+                        class="text-xs px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-100 transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Hot-Swap Live Index
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+                <div class="flex justify-between items-center p-2.5 bg-stone-50 rounded-lg border border-stone-100">
+                  <span class="text-stone-500">ML Warm-Start Seed</span>
+                  <span id="mlSeed" class="text-stone-800 font-semibold">—</span>
+                </div>
+                <div class="flex justify-between items-center p-2.5 bg-stone-50 rounded-lg border border-stone-100">
+                  <span class="text-stone-500">Speedup vs Default</span>
+                  <span id="bestGain" class="text-emerald-700 font-bold">—</span>
+                </div>
+                <div class="flex justify-between items-center p-2.5 bg-stone-50 rounded-lg border border-stone-100">
+                  <span class="text-stone-500">Build Params</span>
+                  <span id="bestBuildParams" class="text-amber-800 font-semibold">—</span>
+                </div>
+                <div class="flex justify-between items-center p-2.5 bg-stone-50 rounded-lg border border-stone-100">
+                  <span class="text-stone-500">Search Params</span>
+                  <span id="bestSearchParams" class="text-emerald-700 font-semibold">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trials log (compact) -->
+            <div class="soft-card rounded-2xl bg-white border border-stone-200">
+              <div class="flex items-center justify-between px-5 py-3.5 border-b border-stone-100">
+                <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                  <i data-lucide="list-ordered" class="w-4 h-4 text-amber-700"></i> Trial Log
+                </h3>
+                <span class="text-xs text-stone-400 font-mono" id="trialCount">0 trials</span>
+              </div>
+              <div class="overflow-x-auto max-h-64">
+                <table class="w-full text-xs text-left font-mono">
+                  <thead class="text-[10px] uppercase bg-stone-50 text-stone-400 border-b border-stone-100 sticky top-0">
+                    <tr>
+                      <th class="px-4 py-2.5">#</th>
+                      <th class="px-4 py-2.5">Index</th>
+                      <th class="px-4 py-2.5">Build</th>
+                      <th class="px-4 py-2.5">Search</th>
+                      <th class="px-4 py-2.5">Recall</th>
+                      <th class="px-4 py-2.5">P95 ms</th>
+                      <th class="px-4 py-2.5">QPS</th>
+                      <th class="px-4 py-2.5">RAM</th>
+                      <th class="px-4 py-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trialsTableBody" class="divide-y divide-stone-50">
+                    <tr>
+                      <td colspan="9" class="px-4 py-8 text-center text-stone-400 font-sans text-sm">
+                        Run optimization to populate trial log.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════ -->
+      <!-- TAB 3: RESULTS / CHARTS               -->
+      <!-- ══════════════════════════════════════ -->
+      <div id="tab-results" class="sandbox-panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Pareto Chart -->
+          <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="scatter-chart" class="w-4 h-4 text-amber-700"></i> Pareto Frontier
+              </h3>
+              <span class="text-[10px] font-mono text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-100">Recall vs P95 Latency</span>
+            </div>
+            <p class="text-xs text-stone-500">Non-dominated solutions form the Pareto frontier — any move improving recall will worsen latency, and vice versa. The optimizer targets the knee of this curve.</p>
+            <div class="h-72">
               <canvas id="paretoChart"></canvas>
             </div>
           </div>
 
-        </div>
+          <!-- Latency Distribution Chart -->
+          <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="bar-chart" class="w-4 h-4 text-amber-700"></i> Latency Comparison
+              </h3>
+              <span class="text-[10px] font-mono text-stone-500 bg-stone-50 px-2 py-1 rounded border border-stone-100">All Trials · P95</span>
+            </div>
+            <p class="text-xs text-stone-500">P95 latency across all evaluated configurations. Lower is better. Pareto-optimal trials are highlighted.</p>
+            <div class="h-72">
+              <canvas id="latencyChart"></canvas>
+            </div>
+          </div>
 
+          <!-- Summary table -->
+          <div class="lg:col-span-2 soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="table" class="w-4 h-4 text-amber-700"></i> Full Trial Benchmark Table
+              </h3>
+              <span class="text-xs text-stone-400 font-mono" id="trialCount2">—</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left font-mono">
+                <thead class="text-[10px] uppercase bg-stone-50 text-stone-400 border-b border-stone-100">
+                  <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Architecture</th>
+                    <th class="px-4 py-3">Build Params</th>
+                    <th class="px-4 py-3">Search Params</th>
+                    <th class="px-4 py-3">Recall@K</th>
+                    <th class="px-4 py-3">P95 Latency</th>
+                    <th class="px-4 py-3">QPS</th>
+                    <th class="px-4 py-3">RAM (MB)</th>
+                    <th class="px-4 py-3">Pareto</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody" class="divide-y divide-stone-50">
+                  <tr>
+                    <td colspan="9" class="px-4 py-10 text-center text-stone-400 font-sans">
+                      No results yet. Run optimization first.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
       </div>
 
-      <!-- Trials Table Log Card -->
-      <div class="soft-card p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4 bg-white">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <i data-lucide="list-ordered" class="w-4 h-4 text-amber-700"></i> Bayesian Optimization Trials Log
-          </h3>
-          <span class="text-xs text-slate-500 font-mono" id="trialCount">0 trials logged</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left text-slate-600 font-mono">
-            <thead class="text-[11px] uppercase bg-slate-50 text-slate-400 border-b border-slate-100">
-              <tr>
-                <th class="px-3.5 py-3">Trial</th>
-                <th class="px-3.5 py-3">Architecture</th>
-                <th class="px-3.5 py-3">Build Params</th>
-                <th class="px-3.5 py-3">Search Params</th>
-                <th class="px-3.5 py-3">Recall@10</th>
-                <th class="px-3.5 py-3">P95 Latency</th>
-                <th class="px-3.5 py-3">QPS</th>
-                <th class="px-3.5 py-3">RAM</th>
-                <th class="px-3.5 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody id="trialsTableBody" class="divide-y divide-slate-100">
-              <tr>
-                <td colspan="9" class="px-4 py-8 text-center text-slate-400 font-sans">
-                  Click "Run Adaptive Optimization" to explore the parameter space.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <!-- ══════════════════════════════════════ -->
+      <!-- TAB 4: TRAFFIC SIMULATOR              -->
+      <!-- ══════════════════════════════════════ -->
+      <div id="tab-traffic" class="sandbox-panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Traffic Controls -->
+          <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-5">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i> Workload Simulator
+              </h3>
+              <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-1 rounded border border-emerald-100 uppercase">Self-Healing Engine</span>
+            </div>
+
+            <p class="text-xs text-stone-500 leading-relaxed">
+              Inject synthetic query volume into the live FAISS index. When P95 latency exceeds the SLA threshold,
+              the <strong class="text-stone-700">DriftDetector</strong> fires an autonomous re-optimization loop
+              and hot-swaps the active index without dropping queries.
+            </p>
+
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-xs mb-2">
+                  <span class="text-stone-600 font-semibold">Target QPS</span>
+                  <span id="qpsLabel" class="font-mono text-amber-800 font-bold">25 q/s</span>
+                </div>
+                <input type="range" id="simQps" min="1" max="100" value="25"
+                       class="w-full h-1.5 bg-stone-100 rounded-full appearance-none cursor-pointer accent-emerald-600"
+                       oninput="document.getElementById('qpsLabel').textContent=this.value+' q/s'">
+              </div>
+
+              <div>
+                <label class="text-xs font-semibold text-stone-600 block mb-2">Traffic Pattern</label>
+                <select id="simMode" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 font-mono text-stone-800 text-xs focus:outline-none focus:border-amber-500">
+                  <option value="steady">Steady State</option>
+                  <option value="ramp">Ramp-Up</option>
+                  <option value="burst">Burst Injection</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button id="simToggleBtn" onclick="toggleSimulator()" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="play-circle" class="w-4 h-4"></i> Start Traffic
+              </button>
+              <button onclick="injectBurst()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="flame" class="w-4 h-4"></i> Inject Spike
+              </button>
+            </div>
+
+            <!-- Drift event log -->
+            <div class="rounded-xl bg-stone-50 border border-stone-100 p-3 space-y-2">
+              <p class="text-[10px] uppercase font-mono font-bold text-stone-400 tracking-wider">Drift Event Log</p>
+              <div id="driftLog" class="space-y-1 max-h-32 overflow-y-auto text-[11px] font-mono text-stone-500">
+                <p class="text-stone-400">No drift events yet.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLA Dashboard -->
+          <div class="soft-card rounded-2xl p-6 bg-white border border-stone-200 space-y-5">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="gauge" class="w-4 h-4 text-amber-700"></i> SLA Telemetry
+              </h3>
+              <span id="slaStatusBadge" class="text-[10px] font-mono px-2 py-1 rounded border font-bold bg-stone-50 text-stone-400 border-stone-200">IDLE</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-emerald-400 font-bold block">Avg Latency</span>
+                <span id="slaAvg" class="text-xl font-bold font-mono text-emerald-700">0.0 ms</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-amber-400 font-bold block">P95 Latency</span>
+                <span id="slaP95" class="text-xl font-bold font-mono text-amber-700">0.0 ms</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Total Queries</span>
+                <span id="slaTotal" class="text-xl font-bold font-mono text-stone-700">0</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
+                <span class="text-[10px] uppercase font-mono text-stone-400 font-bold block">Hot-Swaps</span>
+                <span id="slaSwaps" class="text-xl font-bold font-mono text-stone-700">0</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-stone-500 font-medium">SLA Threshold</span>
+                <span class="font-mono text-amber-800 font-bold">0.30 ms</span>
+              </div>
+              <div class="h-2 bg-stone-100 rounded-full overflow-hidden">
+                <div id="slaBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:10%"></div>
+              </div>
+              <p class="text-[10px] text-stone-400 font-mono">Breach at 1.5× SLA triggers autonomous re-optimization.</p>
+            </div>
+
+            <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-3.5 text-xs">
+              <p class="font-semibold text-amber-900 flex items-center gap-1.5 mb-1"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Auto-Healing Pipeline</p>
+              <ol class="list-decimal list-inside space-y-0.5 text-stone-600">
+                <li>DriftDetector records per-query latency</li>
+                <li>P95 &gt; SLA×1.5 fires optimization event</li>
+                <li>Optuna TPE runs 6-trial background search</li>
+                <li>Optimal index is built in a background thread</li>
+                <li>Atomic pointer swap, zero query interruption</li>
+              </ol>
+            </div>
+          </div>
         </div>
       </div>
 
     </div>
   </section>
+
+
 
   <!-- ========================================== -->
   <!-- 4. FOOTER                                  -->
@@ -644,74 +988,174 @@
   </footer>
 
   <script>
-    // Initialize Lucide Icons
     lucide.createIcons();
 
-    let paretoChart;
+    // ── State ─────────────────────────────────────────────
+    let paretoChart = null;
+    let latencyChart = null;
     let latestOptimizationData = null;
     let isSimulatorRunning = false;
+    let swapCount = 0;
 
-    const targetRecall = document.getElementById('targetRecall');
-    const targetRecallLabel = document.getElementById('targetRecallLabel');
-    targetRecall.addEventListener('input', (e) => {
-      targetRecallLabel.textContent = `${Math.round(e.target.value * 100)}%`;
+    // ── Tab Switching ─────────────────────────────────────
+    function switchTab(tabId) {
+      document.querySelectorAll('.sandbox-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.sandbox-tab').forEach(b => b.classList.remove('active-tab'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.getElementById('btn-' + tabId).classList.add('active-tab');
+    }
+
+    // ── Recall Slider ─────────────────────────────────────
+    document.getElementById('targetRecall').addEventListener('input', e => {
+      document.getElementById('targetRecallLabel').textContent = Math.round(e.target.value * 100) + '%';
     });
 
+    // ── Mode Buttons ──────────────────────────────────────
     function setMode(mode, btn) {
       document.getElementById('optMode').value = mode;
-      document.querySelectorAll('.mode-btn').forEach(b => {
-        b.classList.remove('border-amber-300', 'bg-amber-50', 'text-amber-900');
-        b.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
-      });
-      btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
-      btn.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-900');
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active-mode'));
+      btn.classList.add('active-mode');
     }
 
-    function initChart() {
-      const ctx = document.getElementById('paretoChart').getContext('2d');
-      paretoChart = new Chart(ctx, {
-        type: 'scatter',
-        data: { datasets: [] },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: {
-              title: { display: true, text: 'P95 Latency (ms)', color: '#64748b', font: { family: 'JetBrains Mono', size: 11 } },
-              grid: { color: 'rgba(0, 0, 0, 0.04)' },
-              ticks: { color: '#64748b', font: { family: 'JetBrains Mono' } }
-            },
-            y: {
-              title: { display: true, text: 'Recall @ 10', color: '#64748b', font: { family: 'JetBrains Mono', size: 11 } },
-              grid: { color: 'rgba(0, 0, 0, 0.04)' },
-              ticks: { color: '#64748b', font: { family: 'JetBrains Mono' } }
-            }
-          },
-          plugins: {
-            legend: { labels: { color: '#334155', font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' } } },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              titleFont: { family: 'JetBrains Mono' },
-              bodyFont: { family: 'JetBrains Mono' },
-              padding: 10,
-              cornerRadius: 8
-            }
-          }
+    // ── Dataset Upload ────────────────────────────────────
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('dropZone').classList.remove('border-amber-400','bg-amber-50/60');
+      const file = e.dataTransfer.files[0];
+      if (file) uploadFile(file);
+    }
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) uploadFile(file);
+    }
+
+    async function uploadFile(file) {
+      const statusEl = document.getElementById('uploadStatus');
+      const spinner = document.getElementById('uploadSpinner');
+      const icon = document.getElementById('uploadIcon');
+      const errIcon = document.getElementById('uploadErrorIcon');
+      const msg = document.getElementById('uploadMsg');
+
+      statusEl.classList.remove('hidden');
+      spinner.classList.remove('hidden');
+      icon.classList.add('hidden');
+      errIcon.classList.add('hidden');
+      msg.textContent = `Uploading ${file.name} (${(file.size / 1048576).toFixed(1)} MB)…`;
+
+      const form = new FormData();
+      form.append('file', file);
+
+      try {
+        const res = await fetch('/api/upload-dataset', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+
+        spinner.classList.add('hidden');
+        icon.classList.remove('hidden');
+        msg.textContent = data.message;
+        updateDatasetProfile(data.filename, data.dimension, data.n_base, data.n_query);
+      } catch (err) {
+        spinner.classList.add('hidden');
+        errIcon.classList.remove('hidden');
+        msg.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function updateDatasetProfile(name, dim, nBase, nQuery) {
+      const rawMb = (nBase * dim * 4 / 1048576).toFixed(2);
+      document.getElementById('dsName').textContent = name;
+      document.getElementById('dsDim').textContent = dim;
+      document.getElementById('dsBase').textContent = nBase.toLocaleString();
+      document.getElementById('dsQuery').textContent = nQuery.toLocaleString();
+      document.getElementById('teleDataset').textContent = name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12);
+      document.getElementById('noteRaw').textContent = rawMb + ' MB';
+      document.getElementById('noteHnsw').textContent = '~' + (parseFloat(rawMb) * 1.55).toFixed(1) + ' MB';
+      document.getElementById('noteIvf').textContent = '~' + (parseFloat(rawMb) * 1.02).toFixed(1) + ' MB';
+      document.getElementById('noteRec').textContent = nBase > 100000 ? 'IVF-PQ' : 'Bayesian TPE';
+    }
+
+    async function loadSiftsmall() {
+      const btn = document.getElementById('useSiftBtn');
+      btn.textContent = 'Loading…';
+      try {
+        const res = await fetch('/api/dataset/info');
+        const d = await res.json();
+        updateDatasetProfile('SIFTSMALL', d.dimension, d.n_base, d.n_query);
+        btn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Active';
+        lucide.createIcons();
+      } catch(e) {
+        btn.textContent = 'Error';
+      }
+    }
+
+    // ── Charts ────────────────────────────────────────────
+    const CHART_OPTS = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#57534e', font: { family: '"Plus Jakarta Sans"', size: 11, weight: '600' } } },
+        tooltip: {
+          backgroundColor: '#1c1917',
+          titleFont: { family: '"JetBrains Mono"', size: 11 },
+          bodyFont: { family: '"JetBrains Mono"', size: 11 },
+          padding: 10, cornerRadius: 8
         }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#78716c', font: { family: '"JetBrains Mono"', size: 10 } } },
+        y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#78716c', font: { family: '"JetBrains Mono"', size: 10 } } }
+      }
+    };
+
+    function initCharts() {
+      // Pareto scatter
+      paretoChart = new Chart(document.getElementById('paretoChart').getContext('2d'), {
+        type: 'scatter', data: { datasets: [] },
+        options: { ...CHART_OPTS, scales: {
+          x: { ...CHART_OPTS.scales.x, title: { display: true, text: 'P95 Latency (ms)', color: '#78716c', font: { size: 11 } } },
+          y: { ...CHART_OPTS.scales.y, title: { display: true, text: 'Recall@K', color: '#78716c', font: { size: 11 } } }
+        }}
+      });
+
+      // Latency bar
+      latencyChart = new Chart(document.getElementById('latencyChart').getContext('2d'), {
+        type: 'bar', data: { labels: [], datasets: [] },
+        options: { ...CHART_OPTS, indexAxis: 'y', scales: {
+          x: { ...CHART_OPTS.scales.x, title: { display: true, text: 'P95 Latency (ms)', color: '#78716c', font: { size: 11 } } },
+          y: { ...CHART_OPTS.scales.y }
+        }}
       });
     }
 
+    // ── Run Optimization ──────────────────────────────────
     async function runOptimization() {
       const btn = document.getElementById('runOptBtn');
-      btn.disabled = true;
-      btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Exploring Parameter Space...</span>`;
-      lucide.createIcons();
+      const label = document.getElementById('runBtnLabel');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressBar = document.getElementById('progressBar');
+      const progressLabel = document.getElementById('progressLabel');
+      const progressPct = document.getElementById('progressPct');
 
+      btn.disabled = true;
+      label.textContent = 'Exploring Parameter Space…';
+      progressWrap.classList.remove('hidden');
+
+      // Animate progress (simulated — actual timing unknown)
+      let pct = 0;
+      const nTrials = parseInt(document.getElementById('optTrials').value);
+      const progressTimer = setInterval(() => {
+        pct = Math.min(pct + (100 / nTrials / 3), 95);
+        progressBar.style.width = pct + '%';
+        progressPct.textContent = Math.round(pct) + '%';
+        progressLabel.textContent = `Trial ${Math.round(pct * nTrials / 100)} / ${nTrials}`;
+      }, 600);
+
+      const algo = document.querySelector('input[name="algo"]:checked')?.value || 'optuna';
       const payload = {
         mode: document.getElementById('optMode').value,
-        target_recall: parseFloat(targetRecall.value),
-        n_trials: parseInt(document.getElementById('optTrials').value),
-        optimizer_type: document.getElementById('optAlgo').value
+        target_recall: parseFloat(document.getElementById('targetRecall').value),
+        n_trials: nTrials,
+        optimizer_type: algo
       };
 
       try {
@@ -722,13 +1166,19 @@
         });
         const data = await res.json();
         latestOptimizationData = data;
+        clearInterval(progressTimer);
+        progressBar.style.width = '100%';
+        progressPct.textContent = '100%';
+        progressLabel.textContent = 'Complete ✓';
         updateUI(data);
+        switchTab('tab-results');
       } catch (err) {
-        alert('Optimization error: ' + err.message);
+        clearInterval(progressTimer);
+        progressLabel.textContent = 'Error: ' + err.message;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>Run Adaptive Optimization</span>`;
-        lucide.createIcons();
+        label.textContent = 'Run Adaptive Optimization';
+        setTimeout(() => progressWrap.classList.add('hidden'), 2000);
       }
     }
 
@@ -737,125 +1187,175 @@
       const comp = data.baseline_comparison;
       const ml = data.predicted_initial_config;
 
+      // KPI strip (both tabs)
+      ['bestIndexType','bestIndexType2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = best.index_type;
+      });
       document.getElementById('bestIndexType').textContent = best.index_type;
       document.getElementById('bestLatency').textContent = best.metrics.latency_p95_ms.toFixed(3) + ' ms';
       document.getElementById('bestRecall').textContent = (best.metrics.recall_at_k * 100).toFixed(1) + '%';
       document.getElementById('bestRam').textContent = best.metrics.memory_usage_mb.toFixed(2) + ' MB';
-
       document.getElementById('mlSeed').textContent = `${ml.predicted_index_type} (${JSON.stringify(ml.predicted_build_params)})`;
       document.getElementById('bestBuildParams').textContent = JSON.stringify(best.build_params);
       document.getElementById('bestSearchParams').textContent = JSON.stringify(best.search_params);
-
       const imp = comp.latency_p95_improvement_pct;
       document.getElementById('bestGain').textContent = `${imp >= 0 ? '+' : ''}${imp}% vs Default HNSW`;
-
       document.getElementById('applyHotswapBtn').disabled = false;
 
-      // Update Chart with sleek colors
+      // Trial count
+      const cnt = data.all_trials.length + ' trials';
+      document.getElementById('trialCount').textContent = cnt;
+      const tc2 = document.getElementById('trialCount2');
+      if (tc2) tc2.textContent = cnt;
+
+      // Pareto chart
       const paretoPoints = data.pareto_frontier.map(t => ({ x: t.metrics.latency_p95_ms, y: t.metrics.recall_at_k }));
       const otherPoints = data.all_trials.filter(t => !t.is_pareto).map(t => ({ x: t.metrics.latency_p95_ms, y: t.metrics.recall_at_k }));
-
       paretoChart.data.datasets = [
-        { label: 'Pareto Optimal (Non-Dominated)', data: paretoPoints, backgroundColor: '#b45309', pointRadius: 7 },
-        { label: 'Sub-Optimal Trials', data: otherPoints, backgroundColor: '#94a3b8', pointRadius: 4 }
+        { label: 'Pareto Optimal', data: paretoPoints, backgroundColor: '#b45309', pointRadius: 8, pointHoverRadius: 11 },
+        { label: 'Sub-Optimal', data: otherPoints, backgroundColor: '#a8a29e', pointRadius: 5, pointHoverRadius: 7 }
       ];
       paretoChart.update();
 
-      // Update Trials Table
-      const tbody = document.getElementById('trialsTableBody');
-      tbody.innerHTML = '';
-      document.getElementById('trialCount').textContent = `${data.all_trials.length} trials logged`;
+      // Latency bar chart
+      const sorted = [...data.all_trials].sort((a,b) => a.metrics.latency_p95_ms - b.metrics.latency_p95_ms);
+      latencyChart.data.labels = sorted.map(t => `#${t.trial_id} ${t.index_type}`);
+      latencyChart.data.datasets = [{
+        label: 'P95 Latency (ms)',
+        data: sorted.map(t => t.metrics.latency_p95_ms),
+        backgroundColor: sorted.map(t => t.is_pareto ? '#b45309' : '#d6d3d1'),
+        borderRadius: 4
+      }];
+      latencyChart.update();
 
-      data.all_trials.forEach(t => {
-        const tr = document.createElement('tr');
-        tr.className = t.is_pareto ? 'bg-amber-50/70 font-semibold' : 'hover:bg-slate-50';
-        tr.innerHTML = `
-          <td class="px-3.5 py-2.5 text-slate-500">#${t.trial_id}</td>
-          <td class="px-3.5 py-2.5 text-amber-800 font-bold">${t.index_type}</td>
-          <td class="px-3.5 py-2.5 font-mono text-[11px] text-slate-600">${JSON.stringify(t.build_params)}</td>
-          <td class="px-3.5 py-2.5 font-mono text-[11px] text-slate-600">${JSON.stringify(t.search_params)}</td>
-          <td class="px-3.5 py-2.5 text-stone-600 font-bold">${(t.metrics.recall_at_k * 100).toFixed(1)}%</td>
-          <td class="px-3.5 py-2.5 text-emerald-600 font-bold">${t.metrics.latency_p95_ms.toFixed(3)} ms</td>
-          <td class="px-3.5 py-2.5 font-semibold text-slate-700">${Math.round(t.metrics.qps)}</td>
-          <td class="px-3.5 py-2.5 text-amber-600">${t.metrics.memory_usage_mb.toFixed(2)} MB</td>
-          <td class="px-3.5 py-2.5">
-            ${t.is_pareto 
-              ? '<span class="px-2 py-0.5 rounded text-[10px] bg-amber-100 text-amber-900 border border-amber-200 font-bold">Pareto</span>' 
-              : '<span class="text-slate-400 text-[10px]">Dominated</span>'}
+      // Populate both trial tables
+      const rowHtml = data.all_trials.map(t => `
+        <tr class="${t.is_pareto ? 'bg-amber-50/60 font-semibold' : 'hover:bg-stone-50'}">
+          <td class="px-4 py-2.5 text-stone-400">#${t.trial_id}</td>
+          <td class="px-4 py-2.5 text-amber-800 font-bold">${t.index_type}</td>
+          <td class="px-4 py-2.5 text-stone-600 text-[11px]">${JSON.stringify(t.build_params)}</td>
+          <td class="px-4 py-2.5 text-stone-600 text-[11px]">${JSON.stringify(t.search_params)}</td>
+          <td class="px-4 py-2.5 text-stone-700 font-bold">${(t.metrics.recall_at_k*100).toFixed(1)}%</td>
+          <td class="px-4 py-2.5 text-emerald-700 font-bold">${t.metrics.latency_p95_ms.toFixed(3)}</td>
+          <td class="px-4 py-2.5 text-stone-600">${Math.round(t.metrics.qps)}</td>
+          <td class="px-4 py-2.5 text-amber-700">${t.metrics.memory_usage_mb.toFixed(2)}</td>
+          <td class="px-4 py-2.5">
+            ${t.is_pareto
+              ? '<span class="px-2 py-0.5 rounded text-[10px] bg-amber-100 text-amber-900 border border-amber-200 font-bold">Pareto</span>'
+              : '<span class="text-stone-300 text-[10px]">dominated</span>'}
           </td>
-        `;
-        tbody.appendChild(tr);
-      });
+        </tr>`).join('');
+
+      document.getElementById('trialsTableBody').innerHTML = rowHtml;
+      const rb = document.getElementById('resultsTableBody');
+      if (rb) rb.innerHTML = rowHtml;
     }
 
+    // ── Hot-Swap ──────────────────────────────────────────
     async function applyHotSwap() {
       if (!latestOptimizationData) return;
       const best = latestOptimizationData.best_configuration;
       const btn = document.getElementById('applyHotswapBtn');
-      btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Hot-Swapping...`;
+      btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Swapping…';
       lucide.createIcons();
-
       try {
-        const res = await fetch('/api/hotswap', {
+        await fetch('/api/hotswap', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            index_type: best.index_type,
-            build_params: best.build_params,
-            search_params: best.search_params
-          })
+          body: JSON.stringify({ index_type: best.index_type, build_params: best.build_params, search_params: best.search_params })
         });
-        await res.json();
-        pollTelemetry();
-      } catch (err) {
-        alert('Hot-swap error: ' + err.message);
-      } finally {
-        btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Swapped!`;
+        swapCount++;
+        document.getElementById('teleSwaps').textContent = swapCount;
+        document.getElementById('slaSwaps').textContent = swapCount;
+        document.getElementById('teleActiveIndex').textContent = `${best.index_type}(swapped)`;
+        btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Swapped!';
         lucide.createIcons();
+      } catch (err) {
+        btn.innerHTML = 'Error';
       }
     }
 
+    // ── Traffic Simulator ─────────────────────────────────
     async function toggleSimulator() {
       const btn = document.getElementById('simToggleBtn');
+      const qps = parseInt(document.getElementById('simQps').value);
+      const mode = document.getElementById('simMode').value;
+
       if (!isSimulatorRunning) {
         await fetch('/api/simulator/start', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'steady', target_qps: 30 })
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode, target_qps: qps })
         });
         isSimulatorRunning = true;
-        btn.innerHTML = `<i data-lucide="pause-circle" class="w-4 h-4"></i> Stop Traffic Stream`;
-        btn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+        btn.innerHTML = '<i data-lucide="pause-circle" class="w-4 h-4"></i> Stop Traffic';
+        btn.className = btn.className.replace('bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700', 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700');
+        document.getElementById('slaStatusBadge').textContent = 'LIVE';
+        document.getElementById('slaStatusBadge').className = 'text-[10px] font-mono px-2 py-1 rounded border font-bold bg-emerald-50 text-emerald-700 border-emerald-200';
+        addDriftLog(`▶ Traffic started · ${mode} · ${qps} QPS`);
       } else {
         await fetch('/api/simulator/stop', { method: 'POST' });
         isSimulatorRunning = false;
-        btn.innerHTML = `<i data-lucide="play-circle" class="w-4 h-4"></i> Start Traffic Stream`;
-        btn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-emerald-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+        btn.innerHTML = '<i data-lucide="play-circle" class="w-4 h-4"></i> Start Traffic';
+        btn.className = btn.className.replace('bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700', 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700');
+        document.getElementById('slaStatusBadge').textContent = 'IDLE';
+        document.getElementById('slaStatusBadge').className = 'text-[10px] font-mono px-2 py-1 rounded border font-bold bg-stone-50 text-stone-400 border-stone-200';
+        addDriftLog('■ Traffic stopped');
       }
       lucide.createIcons();
     }
 
     async function injectBurst() {
       await fetch('/api/simulator/burst', { method: 'POST' });
+      addDriftLog('⚡ Burst injected (100 queries)');
     }
 
+    function addDriftLog(msg) {
+      const log = document.getElementById('driftLog');
+      const ts = new Date().toLocaleTimeString();
+      const line = document.createElement('p');
+      line.textContent = `[${ts}] ${msg}`;
+      log.innerHTML = '';
+      log.appendChild(line);
+    }
+
+    // ── Telemetry Polling ─────────────────────────────────
+    let queryTotal = 0;
     async function pollTelemetry() {
       try {
         const res = await fetch('/api/system/status');
         const s = await res.json();
-        if (s.index && s.index.active_config) {
-          document.getElementById('teleActiveIndex').textContent = `${s.index.active_config.index_type} (swapped: ${s.index.swap_count})`;
-          document.getElementById('teleSwaps').textContent = s.index.swap_count;
+        if (s.index?.active_config) {
+          const idx = s.index.active_config;
+          document.getElementById('teleActiveIndex').textContent = `${idx.index_type}(M=${idx.build_params?.M || '?'})`;
+          swapCount = s.index.swap_count || swapCount;
+          document.getElementById('teleSwaps').textContent = swapCount;
+          document.getElementById('slaSwaps').textContent = swapCount;
         }
         if (s.drift) {
-          document.getElementById('teleP95').textContent = `${s.drift.current_p95_ms.toFixed(2)} ms`;
+          const p95 = s.drift.current_p95_ms || 0;
+          const avg = s.drift.current_avg_ms || 0;
+          const sla = 0.30;
+          document.getElementById('teleP95').textContent = p95.toFixed(2) + ' ms';
+          document.getElementById('slaP95').textContent = p95.toFixed(3) + ' ms';
+          document.getElementById('slaAvg').textContent = avg.toFixed(3) + ' ms';
+          const pctOfSla = Math.min((p95 / sla) * 100, 100);
+          const bar = document.getElementById('slaBar');
+          bar.style.width = pctOfSla + '%';
+          bar.className = `h-full rounded-full transition-all duration-500 ${pctOfSla > 100 ? 'bg-rose-500' : pctOfSla > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+          if (s.drift.drift_triggered) addDriftLog('🔴 Drift detected — auto-optimization triggered');
         }
-      } catch (e) {}
+        if (s.simulator?.total_queries) {
+          queryTotal = s.simulator.total_queries;
+          document.getElementById('slaTotal').textContent = queryTotal.toLocaleString();
+        }
+      } catch(e) {}
     }
 
+    // ── Init ──────────────────────────────────────────────
     window.onload = () => {
-      initChart();
-      runOptimization();
+      initCharts();
+      loadSiftsmall();
       setInterval(pollTelemetry, 2000);
     };
   </script>
