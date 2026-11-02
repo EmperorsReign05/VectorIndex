@@ -99,6 +99,8 @@ This guide gives you the key concepts, technical vocabulary, architecture overvi
    ```powershell
    python -m uvicorn backend.main:app --reload
    ```
+   C:\Users\USER\AppData\Local\Programs\Python\Python312\python.exe -m uvicorn backend.main:app --reload
+
 2. **Open Dashboard:** Navigate to `http://localhost:8000`.
 3. **Show Live Tuning:**
    - Select **Optimization Mode: Balanced**.
