@@ -1,9 +1,9 @@
-# 🎓 Phase 3 Detailed Presentation & Defense Notes
-## Project: Adaptive Vector Index Optimizer
+
+# Project: Adaptive Vector Index Optimizer
 
 ---
 
-## 1. 🎯 The Core Problem Statement (Opening Pitch)
+## 1. The Core Problem Statement
 
 > "In modern AI systems (RAG, vector databases, image search, LLM embeddings), high-dimensional vectors must be searched in milliseconds. 
 > 
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. 🧩 Phase 3 Module Architecture
+## 2. Phase 3 Module Architecture
 
 Phase 3 consists of **4 key Python modules** located under `optimizer/`:
 
@@ -52,7 +52,7 @@ Phase 3 consists of **4 key Python modules** located under `optimizer/`:
 
 ---
 
-## 3. 🔬 Deep-Dive into Algorithms & Math
+## 3. Deep-Dive into Algorithms & Math
 
 ### A. How Optuna TPE (Tree-structured Parzen Estimator) Works
 Standard grid search checks every combination blindly ($O(N^k)$). Random search guesses blindly.
@@ -89,7 +89,7 @@ Configurations that are **not dominated by any other configuration** form the **
 
 ---
 
-## 4. 🔀 Index Type Deep-Dive (FAISS HNSW vs IVF)
+## 4. Index Type Deep-Dive (FAISS HNSW vs IVF)
 
 ### HNSW (Hierarchical Navigable Small World)
 - **Structure:** Multi-layer skip-list graph. Lower layers contain all vectors, top layers contain sparse highway nodes.
@@ -106,7 +106,7 @@ Configurations that are **not dominated by any other configuration** form the **
 
 ---
 
-## 5. 🛡️ Teacher Q&A Defense Matrix (How to Answer Tough Questions)
+## 5. QnA
 
 #### Q1: "Why use Bayesian Optimization instead of simple Grid Search?"
 > **Answer:** *"Grid search grows exponentially ($O(S^k)$) with parameter dimensions. For FAISS, searching `M`, `efConstruction`, `efSearch`, `nlist`, and `nprobe` across fine granularities would require thousands of expensive index builds. Optuna's TPE algorithm uses probabilistic density estimations to converge on optimal configurations in 10 to 15 trials."*
@@ -122,7 +122,7 @@ Configurations that are **not dominated by any other configuration** form the **
 
 ---
 
-## 6. 🎬 Demo Script & Walkthrough
+## 6. Demo Walkthrough
 
 1. **Start Server:** Ensure `python -m uvicorn backend.main:app --port 8000` is running.
 2. **Open Web Dashboard:** Navigate to `http://localhost:8000`.
